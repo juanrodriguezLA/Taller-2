@@ -1,0 +1,107 @@
+---
+title: "Participación en Clase 2 - Análisis de Pingüinos"
+format: html
+jupyter: python3
+code-fold: true
+---
+
+# Introducción
+
+En este documento se analiza el dataset de pingüinos para responder a tres preguntas clave sobre su morfología y distribución geográfica.
+
+```{python}
+import pandas as pd
+import altair as alt
+
+# Cargar el dataset
+url = "https://raw.githubusercontent.com/erickedu85/dataset/master/penguins.csv"
+penguins = pd.read_csv(url)
+
+# Limpiar datos
+penguins = penguins.dropna()
+# Reemplazar el punto por una descripción más clara
+penguins['sex'] = penguins['sex'].replace('.', 'No identificado')
+penguins.head()
+```
+
+# Pregunta 1: Distribución de Masa Corporal
+
+**Pregunta:** ¿Cómo varía la masa corporal (`body_mass_g`) entre las diferentes especies y islas de los pingüinos?
+
+### Elección del Gráfico
+Para comparar una variable cuantitativa (`body_mass_g`) entre múltiples categorías definidas por dos variables categóricas (`species` e `island`), utilizaremos un **Diagrama de Caja con subplots**.
+
+-  El boxplot resume la distribución mediana, cuartiles y valores atípicos de forma compacta.
+- Usamos subplots para separar las islas, evitando que el gráfico principal se sobrecargue y permitiendo comparar las especies dentro de cada contexto geográfico.
+
+```{python}
+#| label: fig-boxplot-masa
+#| fig-cap: "Distribución de la masa corporal por especie e isla."
+alt.Chart(penguins).mark_boxplot().encode(
+    x=alt.X('species:N', title='Especie'),
+    y=alt.Y('body_mass_g:Q', title='Masa Corporal (g)'),
+    color='species:N'
+).facet(
+    column='island:N',
+    title='Masa Corporal por Especie en cada Isla'
+)
+```
+
+**Análisis:**
+- Se observa que los pingüinos de la especie **Gentoo** tienen una masa corporal significativamente mayor que las especies **Adelie** y **Chinstrap**.
+- La masa corporal de los **Adelie** parece ser similar en todas las islas donde están presentes.
+
+# Pregunta 2: Ubicación de Especies
+
+**Pregunta:** ¿Qué especies de pingüinos se encuentran en cada isla? ¿Alguna especie está presente solo en una isla?
+
+### Técnica Visual
+Utilizaremos un **Gráfico de Matriz / Heatmap** o un **Gráfico de Barras Facetado** para mostrar la relación entre categorías de forma compacta.
+
+```{python}
+#| label: fig-heatmap-especies
+#| fig-cap: "Presencia de especies por isla (frecuencia)."
+alt.Chart(penguins).mark_rect().encode(
+    x=alt.X('island:N', title='Isla'),
+    y=alt.Y('species:N', title='Especie'),
+    color=alt.Color('count():Q', scale=alt.Scale(scheme='greens'), title='Cantidad')
+).properties(
+    title='Distribución de Especies por Isla',
+    width=300,
+    height=200
+)
+```
+
+**Interpretación:**
+- La especie **Adelie** es la más distribuida, encontrándose en las tres islas (Biscoe, Dream y Torgersen).
+- Los **Gentoo** se encuentran únicamente en la isla **Biscoe**.
+- Los **Chinstrap** se encuentran únicamente en la isla **Dream**.
+
+# Pregunta 3: Diferencias entre Sexos
+
+**Pregunta:** ¿Existen diferencias notables entre machos y hembras en alguna característica cuantitativa?
+
+### Selección de Variable y Justificación
+Elegiremos la variable `culmen_length_mm` (longitud del culmen) para comparar las distribuciones. Utilizaremos un **Histograma con Transparencia** o **Gráficos de Densidad solapados**.
+
+- **Justificación**: Al comparar solo dos categorías (macho/hembra), superponer las distribuciones permite ver directamente el desplazamiento de la media y la variabilidad de cada grupo.
+
+```{python}
+#| label: fig-density-sexo
+#| fig-cap: "Distribución de la longitud del culmen comparada por sexo."
+alt.Chart(penguins).transform_density(
+    'culmen_length_mm',
+    as_=['culmen_length_mm', 'density'],
+    groupby=['sex']
+).mark_area(opacity=0.5).encode(
+    x=alt.X('culmen_length_mm:Q', title='Longitud del Culmen (mm)'),
+    y=alt.Y('density:Q', title='Densidad'),
+    color=alt.Color('sex:N', title='Sexo')
+).properties(
+    title='Distribución de Longitud del Culmen por Sexo',
+    width=400
+)
+```
+
+**Conclusión:**
+- Existe una diferencia notable: los machos tienden a tener un culmen más largo que las hembras, como se evidencia por el desplazamiento de la curva de densidad hacia la derecha.

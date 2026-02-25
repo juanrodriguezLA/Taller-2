@@ -1,0 +1,11 @@
+/.quarto/
+**/*.quarto_ipynb
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+venv/
+.env
+site_libs/
+index_files/
+node_modules/
+.DS_Store
